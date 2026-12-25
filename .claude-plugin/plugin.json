@@ -1,0 +1,9 @@
+{
+  "name": "orby",
+  "version": "1.0.0",
+  "description": "Loading orbs built from a requirement: WebGL shader orbs with real progress, done and failed states, as React, JavaScript or HTML.",
+  "author": { "name": "arjun-hpad", "url": "https://github.com/arjun-hpad" },
+  "repository": "https://github.com/arjun-hpad/orby",
+  "license": "MIT",
+  "keywords": ["loading", "loader", "spinner", "shader", "webgl", "react"]
+}

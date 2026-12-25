@@ -1,0 +1,10 @@
+{
+  "name": "orby",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": { "orby": "./orby.mjs" },
+  "engines": { "node": ">=20.11" },
+  "scripts": { "check": "node test.mjs && node orby.mjs check" }
+}

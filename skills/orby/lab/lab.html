@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orby lab</title>
+<meta name="claude:search" content="A one-screen lab where a loading orb is made. Type what the wait is for and it decides the body, the matter, the movement, the light and how progress shows, one step at a time, each step visible and open to change. Real sizes, progress, done and failed. A loader generator, spinner maker, WebGL shader orb builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kumbh+Sans:wght@300;400;500&family=Oxygen+Mono&display=swap">
+<style>
+:root{--bg:#fff;--ink:#20252f;--soft:#5d6675;--rule:rgb(32 37 47/.2)}
+:root.night{--bg:#17141a;--ink:#f2f5fa;--soft:#b3b9c4;--rule:rgb(242 245 250/.24)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 "Kumbh Sans",system-ui,sans-serif;transition:background .15s}
+.app{height:100%;min-height:560px;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(220px,1fr) minmax(300px,1.5fr) minmax(220px,1fr);padding:18px 28px 14px;gap:12px 28px}
+label,.cap{font:400 11px/1.3 "Oxygen Mono",ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+form{grid-column:1/-1;border-bottom:1px solid var(--ink);display:flex;align-items:end;gap:18px}
+form input{flex:1;border:0;background:none;color:inherit;font:300 clamp(17px,2vw,27px)/1.3 "Kumbh Sans",sans-serif;padding:4px 0 10px;outline:0}
+form:focus-within{box-shadow:0 1px 0 var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,input[type=range]:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.key{font:400 11px/1 "Oxygen Mono",monospace;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--ink);padding:0 14px;height:36px;white-space:nowrap;margin-bottom:9px}
+.key:hover,.key[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.left,.right{display:flex;flex-direction:column;gap:14px;overflow:auto;scrollbar-width:thin}
+.set{display:grid;gap:8px}
+.set>div{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
+.set input[type=range]{grid-column:1/-1}
+.set select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--rule);height:34px;padding:0 8px;border-radius:0}
+.set input[type=color]{width:64px;height:30px;padding:0;border:1px solid var(--rule);background:none;border-radius:0;cursor:pointer}
+.kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px 4px}
+.kinds:empty{display:none}
+.left p{margin:0}
+.kinds button,.making button{display:grid;justify-items:center;align-content:start;gap:5px}
+.kinds span,.making b{font:400 11px/1.2 "Oxygen Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding-bottom:3px;border-bottom:2px solid transparent}
+[aria-pressed=true]>span,[aria-pressed=true]>b{color:var(--ink);border-color:var(--ink)}
+input[type=range]{appearance:none;width:100%;height:22px;background:linear-gradient(var(--rule),var(--rule)) center/100% 1px no-repeat;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:9px;height:18px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:9px;height:18px;border:0;border-radius:0;background:var(--ink)}
+.stage{display:grid;grid-template-rows:minmax(0,1fr) auto;justify-items:center;gap:6px}
+.big{width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
+.states{display:flex;gap:8px;align-items:center;width:min(100%,520px)}
+.states .key{margin:0;height:34px;padding:0 11px}
+.states label{flex:1;display:grid;grid-template-columns:1fr 44px;align-items:center;gap:10px}
+output{font-variant-numeric:tabular-nums;color:var(--ink)}
+.sizes{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.use{border:1px solid var(--rule);padding:12px 14px;display:flex;gap:12px;align-items:center}
+.use b{font-weight:500;display:block}.use small{color:var(--soft);font-size:13px}
+.pill{display:inline-flex;gap:9px;align-items:center;background:var(--ink);color:var(--bg);padding:0 16px 0 12px;height:40px;align-self:start}
+.making{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 18px;border-top:1px solid var(--rule);padding-top:12px}
+.making button{grid-template-columns:auto minmax(0,1fr);justify-items:start;gap:2px 12px}
+.making canvas{grid-row:1/3}
+.making small{font-size:13px;line-height:1.3;color:var(--soft);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tries{display:grid;gap:7px}.tries button{border-bottom:1px solid var(--rule);padding-bottom:6px}.tries button:hover{border-color:var(--ink)}
+canvas{display:block}
+@media(max-width:1000px){.app{height:auto;grid-template:none/minmax(0,1fr);padding:16px}.big{height:min(80vw,340px)}.stage{order:1}.making{order:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.left{order:3}.right{order:4}form{flex-wrap:wrap}form input{flex-basis:100%}.states{flex-wrap:wrap}.states label{flex-basis:100%;order:3}}
+@media(max-height:690px) and (min-width:1001px){.tries{display:none}.making small{-webkit-line-clamp:2}}
+</style>
+</head>
+<body>
+<div class="app">
+  <form id="ask"><input id="need" aria-label="What the wait is for" autocomplete="off" spellcheck="false"><button class="key" type="button" id="again">Another take</button><button class="key" type="button" id="copy">Copy recipe</button></form>
+  <section class="left"><p id="why"></p><div class="kinds" id="kinds"></div><div class="set" id="set"></div></section>
+  <section class="stage">
+    <div class="big" id="big"><canvas id="orb"></canvas></div>
+    <div class="states"><button class="key" type="button" data-state="waiting">Waiting</button><label for="prog"><input id="prog" type="range" min="0" max="100" value="0" aria-label="Progress"><output id="pct"></output></label><button class="key" type="button" data-state="done">Done</button><button class="key" type="button" data-state="failed">Failed</button></div>
+  </section>
+  <section class="right">
+    <div class="sizes" id="sizes"></div>
+    <div class="use"><canvas data-size="48"></canvas><div><b id="says"></b><small id="note"></small></div></div>
+    <div class="pill"><canvas data-size="22" data-flip="1"></canvas><span id="act"></span></div>
+    <div class="tries" id="tries"></div>
+  </section>
+  <nav class="making" id="making" aria-label="How it is made"></nav>
+</div>
+<script type="module">
+{
+/*@@CODE@@*/
+
+const $ = (id) => document.getElementById(id);
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const TRIES = [
+  "reading 40 pages of a contract, dark, #c98a4b",
+  "searching for people, #17141a, #d9643a",
+  "uploading 60 photos, white, #0a5c4a",
+  "syncing the calendar, 2 minutes, dark, #7fc8a9",
+  "thinking, calm, on #1d2430",
+];
+const STAGES = [["colour", "place"], ["body", "body"], ["matter", "matter"], ["motion", "motion"], ["light", "light"], ["figure", "measure"]];
+let S = { text: TRIES[0], take: 0, stage: "matter", state: "waiting", progress: null, recipe: null };
+let why = [], first = null;
+
+for (const s of [20, 32, 64, 96]) { const c = make("canvas"); c.dataset.size = s; $("sizes").append(c); }
+const others = [...document.querySelectorAll(".use canvas,.pill canvas,.sizes canvas")];
+$("tries").append(...TRIES.map((t) => make("button", { type: "button", textContent: t, onclick: () => { S = { ...S, text: t, take: 0 }; $("need").value = t; fresh(); } })));
+const steps = STAGES.map(([name, part]) => {
+  const c = make("canvas"), small = make("small"), b = make("button", { type: "button", onclick: () => { S = { ...S, stage: name }; panel(); draw(); } }, c, make("b", { textContent: name }), small);
+  $("making").append(b);
+  return { name, part, b, c, small };
+});
+
+// one orb on a canvas, made once and then only told what changed
+const orbs = new Map();
+const show = (canvas, recipe, size, values = { state: S.state, progress: S.progress }) => {
+  const r = { ...recipe, after: 0 };
+  let o = orbs.get(canvas);
+  if (!o) { o = createOrb(canvas, r, { size }); orbs.set(canvas, o); }
+  o.set({ recipe: r, size, ...values });
+};
+const drop = (canvas) => { orbs.get(canvas)?.destroy(); orbs.delete(canvas); };
+
+const DAY = { day: 0.9, lamp: 0, glow: 0, glass: 0.7 }, PLAIN = [{ kind: "plain" }], NONE = { kind: "none" }, IDLE = { state: "waiting", progress: null };
+/** The orb as far as one step of its making. */
+const upTo = {
+  colour: (r) => [{ ...r, body: { kind: "solid" }, matter: PLAIN, motion: [], pass: NONE, light: DAY, tempo: 0 }, IDLE],
+  body: (r) => [{ ...r, matter: PLAIN, motion: [], pass: NONE, light: DAY, tempo: 0 }, IDLE],
+  matter: (r) => [{ ...r, motion: [], pass: NONE, light: DAY, tempo: 0 }, IDLE],
+  motion: (r) => [{ ...r, pass: NONE, light: DAY }, IDLE],
+  light: (r) => [r, IDLE],
+  figure: (r) => [r, { state: "waiting", progress: 0.55 }],
+};
+
+// the reason a part was chosen, or what it is once a person has chosen another
+const kinds = (list) => list.map((m) => m.kind).join();
+const reason = (part) => {
+  const r = S.recipe, recounted = (n) => r.matter[n]?.count !== first.matter[n]?.count;
+  const why0 = why.filter((w) => w.part === part && !(w.counts != null && recounted(w.counts))).map((w) => w.text).join(". ");
+  const now = {
+    place: [JSON.stringify([r.colours, r.ground]) === JSON.stringify([first.colours, first.ground]), () => "your own colours"],
+    body: [r.body.kind === first.body.kind, () => parts.body[r.body.kind].is],
+    matter: [kinds(r.matter) === kinds(first.matter), () => r.matter.map((m) => parts.matter[m.kind].is).join("; between them, ")],
+    motion: [kinds(r.motion) === kinds(first.motion), () => r.motion.map((m) => parts.motion[m.kind].is).join(", ") || "it stands still"],
+    light: [JSON.stringify([r.pass, r.light]) === JSON.stringify([first.pass, first.light]), () => [parts.pass[r.pass.kind].is, r.pass.speed < 0 && "inwards", r.light.lamp > 0.4 && "a lamp inside", r.light.glow > 0.2 && "it glows"].filter(Boolean).join(", ")],
+    measure: [r.measure.kind === first.measure.kind && r.body.kind === first.body.kind, () => parts.body[r.body.kind].measures ?? `done ${parts.measure[r.measure.kind].is}`],
+  }[part];
+  return now[0] ? why0 : now[1]();
+};
+
+const bigSize = () => Math.max(120, Math.floor(Math.min($("big").clientWidth, $("big").clientHeight, 460)));
+function fresh() {
+  const got = compose({ ...read(S.text), take: S.take }, parts);
+  why = got.why;
+  first = structuredClone(got.recipe);
+  S = { ...S, recipe: { ...got.recipe, says: S.text.split(/[,.](?!\d)/)[0].trim() || "Loading" } };
+  panel(); draw();
+}
+const change = (next) => { S = { ...S, recipe: { ...S.recipe, ...next } }; draw(); };
+
+const short = (x) => String(+(+x).toFixed(2));
+const slide = (id, label, min, max, value, set) => {
+  const o = make("output", { textContent: short(value) }), i = make("input", { type: "range", id, min, max, step: (max - min) / 100, value });
+  i.oninput = () => { o.textContent = short(i.value); set(+(+i.value).toFixed(3)); };
+  return make("div", {}, make("label", { htmlFor: id, textContent: label }), o, i);
+};
+// `at` finds the part in a recipe; every edit is made on a copy, so no two recipes share a part
+const slides = (slot, at) => { const made = at(S.recipe); return Object.entries(parts[slot][made.kind].params).map(([k, [def, min, max, label]]) => slide(`${slot}-${made.kind}-${k}`, label, min, max, made[k] ?? def, (x) => { const r = structuredClone(S.recipe); at(r)[k] = x; change(r); })); };
+
+let thumbs = [];
+function panel() {
+  for (const t of thumbs) drop(t.c);
+  thumbs = [];
+  const grid = $("kinds"), set = $("set"), r = S.recipe;
+  const thumb = (slot, kind, pressed, look, press) => {
+    const c = make("canvas"), b = make("button", { type: "button", title: parts[slot][kind].is, onclick: () => { if (pressed && slot !== "motion") return; press(); panel(); draw(); } }, c, make("span", { textContent: kind }));
+    b.setAttribute("aria-pressed", pressed);
+    thumbs.push({ c, look: pressed && slot !== "motion" ? () => [S.recipe, look()[1]] : look });
+    return b;
+  };
+  let list = [], rest = [];
+  if (S.stage === "colour") {
+    const pick = (k, label, value, put) => { const i = make("input", { type: "color", id: `c-${k}`, value }); i.oninput = () => put(i.value); return make("div", {}, make("label", { htmlFor: i.id, textContent: label }), i); };
+    rest = [pick("ground", "ground", r.ground, (x) => change({ ground: x })), ...["deep", "body", "light", "spark"].map((k) => pick(k, k, r.colours[k], (x) => change({ colours: { ...S.recipe.colours, [k]: x } })))];
+  } else if (S.stage === "body") {
+    list = Object.keys(parts.body).map((k) => thumb("body", k, r.body.kind === k, () => [{ ...S.recipe, body: { kind: k } }, IDLE], () => change({ body: { kind: k } })));
+    rest = slides("body", (r) => r.body);
+  } else if (S.stage === "matter") {
+    list = Object.keys(parts.matter).map((k) => thumb("matter", k, r.matter[0].kind === k, () => [{ ...S.recipe, matter: [{ kind: k }, ...S.recipe.matter.slice(1)] }, IDLE], () => change({ matter: [{ kind: k }, ...S.recipe.matter.slice(1)] })));
+    const gap = make("select", { id: "gaps" }, ...["nothing", ...Object.keys(parts.matter)].map((k) => make("option", { value: k, textContent: k })));
+    gap.value = r.matter[1]?.kind ?? "nothing";
+    gap.onchange = () => { change({ matter: gap.value === "nothing" ? [S.recipe.matter[0]] : [S.recipe.matter[0], { kind: gap.value }] }); panel(); draw(); };
+    rest = [...slides("matter", (r) => r.matter[0]), make("div", {}, make("label", { htmlFor: "gaps", textContent: "in the gaps" }), gap)];
+  } else if (S.stage === "motion") {
+    const on = (k) => r.motion.some((m) => m.kind === k);
+    list = Object.keys(parts.motion).map((k) => thumb("motion", k, on(k), () => [{ ...S.recipe, motion: [S.recipe.motion.find((m) => m.kind === k) ?? { kind: k }] }, IDLE],
+      () => change({ motion: on(k) ? S.recipe.motion.filter((m) => m.kind !== k) : [...S.recipe.motion, { kind: k }].slice(-3) })));
+    rest = r.motion.flatMap((m, i) => slides("motion", (r) => r.motion[i]));
+  } else if (S.stage === "light") {
+    list = Object.keys(parts.pass).map((k) => thumb("pass", k, r.pass.kind === k, () => [{ ...S.recipe, pass: { kind: k } }, IDLE], () => change({ pass: { kind: k } })));
+    rest = [...slides("pass", (r) => r.pass), ...[["day", "daylight"], ["lamp", "lamp inside"], ["glow", "its own glow"], ["glass", "glass"]].map(([k, label]) => slide(`l-${k}`, label, 0, 1.2, r.light[k], (x) => change({ light: { ...S.recipe.light, [k]: x } })))];
+  } else if (!parts.body[r.body.kind].measures) {
+    list = Object.keys(parts.measure).map((k) => thumb("measure", k, r.measure.kind === k, () => [{ ...S.recipe, measure: { kind: k } }, { state: "waiting", progress: 0.55 }], () => change({ measure: { kind: k } })));
+  } else rest = [make("span", { textContent: `${r.body.kind}: ${parts.body[r.body.kind].measures}` })];
+  grid.replaceChildren(...list);
+  set.replaceChildren(...rest);
+}
+
+function draw() {
+  const r = S.recipe, night = luminance(r.ground) < 0.35;
+  document.documentElement.classList.toggle("night", night);
+  document.documentElement.style.setProperty("--bg", r.ground);
+  $("says").textContent = r.says[0].toUpperCase() + r.says.slice(1);
+  $("act").textContent = r.says.split(" ")[0];
+  show($("orb"), r, bigSize());
+  for (const c of others) show(c, c.dataset.flip ? { ...r, ground: night ? "#f2f5fa" : "#20252f" } : r, +c.dataset.size);
+  for (const { name, part, b, c, small } of steps) {
+    const [look, values] = upTo[name](r);
+    show(c, look, 60, values);
+    small.textContent = reason(part);
+    if (name === S.stage) $("why").textContent = reason(part);
+    b.setAttribute("aria-pressed", name === S.stage);
+  }
+  for (const { c, look } of thumbs) { const [t, values] = look(); show(c, t, 42, values); }
+  status();
+  self.claude?.hot?.snapshot?.(() => S);
+}
+function status() {
+  const p = S.state === "done" ? 1 : S.progress;
+  $("pct").textContent = p == null || S.state === "failed" ? "" : `${Math.round(p * 100)}%`;
+  $("prog").value = p == null ? 0 : p * 100;
+  $("note").textContent = S.state === "done" ? "done" : S.state === "failed" ? "stopped, nothing was lost" : p == null ? "still going" : `${Math.round(p * 100)}% done`;
+  for (const b of document.querySelectorAll("[data-state]")) b.setAttribute("aria-pressed", b.dataset.state === S.state && !(S.state === "waiting" && S.progress != null));
+}
+const tell = () => { for (const c of [$("orb"), ...others]) orbs.get(c)?.set({ state: S.state, progress: S.progress }); status(); };
+for (const b of document.querySelectorAll("[data-state]")) b.onclick = () => { S = { ...S, state: b.dataset.state, progress: b.dataset.state === "waiting" ? null : S.progress }; tell(); };
+$("prog").oninput = (e) => { S = { ...S, state: "waiting", progress: e.target.value / 100 }; tell(); };
+$("ask").onsubmit = (e) => e.preventDefault();
+$("need").oninput = (e) => { S = { ...S, text: e.target.value, take: 0 }; fresh(); };
+$("again").onclick = () => { S = { ...S, take: S.take + 1 }; fresh(); };
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(S.recipe, null, 2)); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy was refused"; }
+  setTimeout(() => { $("copy").textContent = "Copy recipe"; }, 1500);
+};
+const fit = new ResizeObserver(() => orbs.get($("orb"))?.set({ size: bigSize() }));
+const start = (d) => {
+  const kept = d?.recipe?.body && d.recipe.matter ? d : null;
+  if (kept) S = { ...S, ...kept };
+  $("need").value = S.text;
+  if (kept) { const got = compose({ ...read(S.text), take: S.take }, parts); why = got.why; first = got.recipe; panel(); draw(); } else fresh();
+  fit.observe($("big"));
+};
+const hot = self.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "orby",
+  "owner": { "name": "arjun-hpad", "url": "https://github.com/arjun-hpad" },
+  "description": "Loading orbs, each built from its own requirement.",
+  "plugins": [{ "name": "orby", "source": "./", "description": "Loading orbs built from a requirement: WebGL shader orbs with real progress, as React, JavaScript or HTML." }]
+}
